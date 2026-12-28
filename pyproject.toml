@@ -1,0 +1,16 @@
+[project]
+name = "e053-second-text-muon-norm-free"
+version = "0.1.0"
+description = "ExperimentsAI E000053: Muon and normalization-free residual scaling on a second text (Pride and Prejudice)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "matplotlib",
+]
+
+[tool.uv]
+package = false

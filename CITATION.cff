@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this experiment, please cite it as below."
+title: "E000053: Do the Muon and normalization-free findings of Tiny Shakespeare repeat on a second text? Pride and Prejudice with the 4-layer character-level GPT"
+type: dataset
+authors:
+  - family-names: "Gomes de Barros"
+    given-names: "Vinicius"
+    orcid: "https://orcid.org/0009-0008-5124-9603"
+version: "1.0.0"
+date-released: "2026-12-28"
+license: CC-BY-4.0
+repository-code: "https://github.com/TheVini/experimentsAI-E000053"
+identifiers:
+  - type: url
+    value: "https://huggingface.co/spaces/Vigomba/experimentsAI"
+    description: "Hugging Face Space listing all published experiments"
+abstract: "Two findings of this repository come from character-level GPTs trained on Tiny Shakespeare: Muon beats AdamW and a fixed scaled residual can replace LayerNorm. We repeated them on a second text, Pride and Prejudice (4 layers, 3000 steps, 10 seeds per arm, paired by seed, each arm tuned with 6 independent trials). Muon lowered the test loss of the LayerNorm model by 0.0185 nats/char (95% CI [0.0143, 0.0228], better in all 10 seeds), which is not shown to exceed the pre-registered 0.02 threshold, and the scaled residual without normalization was 0.447 nats/char [0.427, 0.468] worse than LayerNorm, far outside the +-0.02 equivalence margin. Muon cost 1.9 times the time per run."
+keywords:
+  - "Muon"
+  - "AdamW"
+  - "LayerNorm"
+  - "scaled residual"
+  - "second corpus"
+  - "replication"

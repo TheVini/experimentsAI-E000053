@@ -1,0 +1,173 @@
+id: E000053
+title: Do the Muon and normalization-free findings of Tiny Shakespeare repeat on a second text? Pride and Prejudice with the
+  4-layer character-level GPT
+slug: second-text-muon-norm-free
+status: concluded
+derived_from: E000005
+techniques:
+- Muon optimizer (Newton-Schulz orthogonalized Nesterov momentum)
+- AdamW
+- fixed scaled residual without normalization
+- pre-LayerNorm transformer
+- paired equivalence testing (paired TOST, Holm)
+- independent tuning draws per arm, same-length tuning with two tuning seeds
+references:
+- title: Fantastic Pretraining Optimizers and Where to Find Them (arXiv:2509.02046), found in the 2026-12-28 search
+  url: https://arxiv.org/abs/2509.02046
+  reason: optimizer rankings shift with the data-to-model ratio and baselines are often under-tuned; Muon's speedup over tuned
+    AdamW shrinks with scale; large language models, not character-level corpora
+- title: When Does Muon Actually Win? A Paired Data-, Time-, and Tuning-Budget Benchmark (arXiv:2610.21555), found in the
+    2026-12-28 search
+  url: https://arxiv.org/abs/2610.21555
+  reason: Muon's value depends on the tuning budget and the workload; per-step overhead penalizes it at small budgets
+- title: Gated Removal of Normalization in Transformers Enables Stable Training and Efficient Inference (arXiv:2602.10408),
+    found in the 2026-12-28 search
+  url: https://arxiv.org/abs/2602.10408
+  reason: normalization removal methods positioned against residual scaling (Fixup, ReZero, SkipInit); no second-corpus comparison
+    of a fixed scaled residual
+- title: E000005, E000008-r2, E000016 and E000047 (this repository)
+  url: https://github.com/TheVini/experimentsAI-E000005
+  reason: the Tiny Shakespeare results this entry repeats on a second text (Muon better by 0.094 nats/char at 4 layers; the
+    scaled residual inconclusive at 4000 steps and equivalent at 10000)
+fields:
+- optimization
+- language modelling
+- normalization
+hypothesis:
+  h1: 'On a second text (Pride and Prejudice, 0.73M characters; 4-layer character-level GPT of E000005 with d 128, 4 heads,
+    context 128; 3000 steps; 10 seeds per arm, each with its own held-out passage shared by the three arms; each arm tuned
+    with 6 independent trials of 2 tuning seeds at the same length), (C1) Muon on the hidden matrices lowers the test loss
+    of the pre-LayerNorm model by more than 0.02 nats/char relative to AdamW, and (C2) a fixed tuned residual scale without
+    any normalization (AdamW) is equivalent within +-0.02 nats/char to pre-LayerNorm with AdamW (both contrasts paired by
+    seed; C1: one-sided paired t-test of a difference above 0.02; C2: paired TOST; Holm over 2; H1 = both shown).'
+  h0: At least one of C1 and C2 is not shown.
+  preregistered_on: '2026-12-28'
+  preregistered_commit: 0e1238db
+authors:
+- family-names: Gomes de Barros
+  given-names: Vinicius
+  orcid: https://orcid.org/0009-0008-5124-9603
+version: 1.0.0
+license:
+  code: MIT
+  text: CC-BY-4.0
+keywords:
+- Muon
+- AdamW
+- LayerNorm
+- scaled residual
+- second corpus
+- replication
+pros:
+- Pre-registered thresholds, a PAIRED analysis chosen in advance (the lesson of E000047), three independently tuned arms at
+  the same length as the final runs, 10 seeds per arm each with its own held-out passage shared by the arms, no divergence
+- A second, unrelated corpus (public-domain novel, downloaded from Project Gutenberg) tests whether the Muon and normalization
+  findings depend on the first text
+- Reports both an effect that is consistent in every seed but below the pre-registered threshold (Muon, +0.0185) and an equivalence
+  failure by a wide margin (scaled residual, +0.447), and the cost of Muon in seconds
+cons:
+- 'Reduced exploratory protocol: 6 trials of 2 tuning seeds per arm; the scaled-residual arm is hyperparameter-sensitive (median
+  tuning loss 2.44), so the best of 6 draws can still be far from its optimum and the +0.447 gap may partly reflect tuning'
+- One additional corpus, one width (4 layers) and 3000 steps; the Muon effect is compared with the first text only descriptively
+  (E000005 used other steps and protocol)
+- Muon is compared at equal steps, not equal clock (1.9 times slower); the 0.02 nats/char threshold was chosen before the
+  run and C1 misses it by a small amount (the interval [0.0143, 0.0228] contains it)
+potential_benefits: Evidence that the Muon advantage on a small character-level GPT is text-dependent (0.0185 nats/char on
+  a second novel against 0.094 on the first text) while still positive in every seed, and that removing LayerNorm in favour
+  of a fixed scaled residual is much worse on this text (0.447 nats/char) than at 4 layers and 10 000 steps in E000016, so
+  the equivalence there should not be generalised
+conclusion: 'H1 is not supported: on a second text (Pride and Prejudice, Project Gutenberg) with a 4-layer character-level
+  GPT (3000 steps, 10 seeds per arm, paired by seed, each arm tuned with 6 independent trials of 2 tuning seeds) Muon lowers
+  the test loss of the pre-LayerNorm model by 0.0185 nats/char [0.0143, 0.0228] and is better in all 10 seeds, but the difference
+  is not shown to exceed the pre-registered 0.02 threshold (Holm p = 1; the interval contains 0.02), and the fixed scaled
+  residual without normalization is 0.4472 nats/char [0.4269, 0.4676] worse than LayerNorm in all 10 seeds, nowhere near the
+  +-0.02 equivalence margin. So Muon helps on this text by far less than the 0.094 nats/char found on the first text (E000005,
+  different steps) and the normalization-free model is clearly not equivalent here. Exploratory: Muon is 1.9 times slower
+  per run (91 s against 48 s; scaled residual 30 s); the scaled residual is the arm most sensitive to its hyperparameters
+  (median validation loss over the 6 random draws 2.44 against 1.30 for LayerNorm). Limits: one second text, one width and
+  depth, 3000 steps, a reduced tuning protocol (6 trials per arm), Muon compared at equal steps and not at equal clock.'
+abstract: 'Two findings of this repository come from character-level GPTs trained on Tiny Shakespeare: Muon beats AdamW and
+  a fixed scaled residual can replace LayerNorm. We repeated them on a second text, Pride and Prejudice (4 layers, 3000 steps,
+  10 seeds per arm, paired by seed, each arm tuned with 6 independent trials). Muon lowered the test loss of the LayerNorm
+  model by 0.0185 nats/char (95% CI [0.0143, 0.0228], better in all 10 seeds), which is not shown to exceed the pre-registered
+  0.02 threshold, and the scaled residual without normalization was 0.447 nats/char [0.427, 0.468] worse than LayerNorm, far
+  outside the +-0.02 equivalence margin. Muon cost 1.9 times the time per run.'
+concluded_on: '2026-12-28'
+findings:
+- id: F-227
+  kind: inconclusive
+  statement: On a second text (Pride and Prejudice, 4-layer character-level GPT, 3000 steps, 10 seeds paired by seed, 6 independent
+    tuning trials per arm), Muon lowers the pre-LayerNorm test loss by 0.0185 nats/char [0.0143, 0.0228] in all 10 seeds but
+    is not shown to exceed the pre-registered 0.02 threshold (Holm p = 1), and the fixed scaled residual without normalization
+    is 0.4472 nats/char [0.4269, 0.4676] worse than LayerNorm, not equivalent within +-0.02, so H1 is not supported.
+- id: F-228
+  kind: exploratory
+  statement: On the same runs Muon takes 91 s per run against 48 s for AdamW (1.9 times slower; scaled residual 30 s), and
+    the scaled-residual arm is the most sensitive to its hyperparameters (median validation loss over the 6 draws 2.44 against
+    1.30 for LayerNorm with AdamW and 1.12 with Muon); the Muon gain of 0.0185 nats/char on this text is smaller than the
+    0.094 found on the first text in E000005 (other steps and protocol; descriptive).
+ers:
+  conclusion:
+    date: '2026-12-28'
+    N: 1.5
+    E: 3.0
+    R: 3.0
+    trl: 3
+    A: 1.0
+    C: 2.5
+    justification:
+      N: 'The two 2026-12-28 searches (snippet-level) found work on whether the benefit of Muon depends on the data and on
+        reproducibility of optimizer comparisons (arXiv:2509.02046), a study of gated removal of normalization (arXiv:2602.10408)
+        and related normalization-free and residual-scaling work (Fixup, SkipInit lines); none repeats a Muon against AdamW
+        and a fixed scaled residual against LayerNorm comparison on a second small corpus, but the experiment repeats my own
+        two comparisons with only the text changed: 1.5.'
+      E: 'H1 is not confirmed: the paired design is sound, 10 seeds, the scaled residual is clearly not equivalent (0.447
+        nats/char worse in all 10 seeds) and Muon is better in all 10 seeds, but the Muon difference misses the pre-registered
+        threshold and the scaled-residual arm may be under-tuned (6 random draws, median validation loss 2.44), on one extra
+        corpus and one width, so 3.0.'
+      R: Pinned uv.lock, committed code, plan pushed before the first tuning run (commit 0e1238db); one-command script; the
+        corpus downloads from Project Gutenberg (eBook 1342); 01:01:52 of summed run time; no clean-clone run and no third-party
+        reproduction.
+      T: 'TRL 3: laboratory experiment on a small language model; no application.'
+      A: 'No practical conclusion: Muon lowers the loss by about 0.02 nats/char at 1.9 times the time and the normalization-free
+        model is much worse, in one small character-level GPT on two novels: 1.0.'
+      C: 'Whether the gain of a new optimizer and the removal of normalization layers carry over to other corpora is an open
+        question in 2025 and 2026 work (both searches returned recent papers), though a replication on one more novel is peripheral
+        to the main debates: 2.5.'
+    search_queries:
+    - Muon optimizer benefit depends on dataset small character-level transformer multiple corpora reproducibility of optimizer
+      comparisons
+    - removing LayerNorm from small transformers across datasets residual scaling Fixup SkipInit comparison language modeling
+      generalization
+  last_commit:
+    date: '2026-12-28'
+    N: 1.5
+    E: 3.0
+    R: 3.0
+    trl: 3
+    A: 1.0
+    C: 2.5
+    justification:
+      N: 'The two 2026-12-28 searches (snippet-level) found work on whether the benefit of Muon depends on the data and on
+        reproducibility of optimizer comparisons (arXiv:2509.02046), a study of gated removal of normalization (arXiv:2602.10408)
+        and related normalization-free and residual-scaling work (Fixup, SkipInit lines); none repeats a Muon against AdamW
+        and a fixed scaled residual against LayerNorm comparison on a second small corpus, but the experiment repeats my own
+        two comparisons with only the text changed: 1.5.'
+      E: 'H1 is not confirmed: the paired design is sound, 10 seeds, the scaled residual is clearly not equivalent (0.447
+        nats/char worse in all 10 seeds) and Muon is better in all 10 seeds, but the Muon difference misses the pre-registered
+        threshold and the scaled-residual arm may be under-tuned (6 random draws, median validation loss 2.44), on one extra
+        corpus and one width, so 3.0.'
+      R: Pinned uv.lock, committed code, plan pushed before the first tuning run (commit 0e1238db); one-command script; the
+        corpus downloads from Project Gutenberg (eBook 1342); 01:01:52 of summed run time; no clean-clone run and no third-party
+        reproduction.
+      T: 'TRL 3: laboratory experiment on a small language model; no application.'
+      A: 'No practical conclusion: Muon lowers the loss by about 0.02 nats/char at 1.9 times the time and the normalization-free
+        model is much worse, in one small character-level GPT on two novels: 1.0.'
+      C: 'Whether the gain of a new optimizer and the removal of normalization layers carry over to other corpora is an open
+        question in 2025 and 2026 work (both searches returned recent papers), though a replication on one more novel is peripheral
+        to the main debates: 2.5.'
+    search_queries:
+    - Muon optimizer benefit depends on dataset small character-level transformer multiple corpora reproducibility of optimizer
+      comparisons
+    - removing LayerNorm from small transformers across datasets residual scaling Fixup SkipInit comparison language modeling
+      generalization

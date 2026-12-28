@@ -1,0 +1,21 @@
+# E000053 (exploratory tier, reduced protocol, logged in the approval log): the optimizer and normalization comparisons of E000005 / E000008-r2 / E000016 on a second text
+# (Pride and Prejudice, 0.73M characters, 91 distinct characters), 4-layer GPT (d 128, 4 heads, context 128, about 0.84M parameters), 3000 steps.
+# 6 random-search trials per arm with INDEPENDENT draws (own random stream), each trained with 2 tuning seeds (1000, 1001) for the SAME number of steps as the final runs,
+# scored by the mean validation loss. 10 final seeds, each with its own held-out passage (the same passage in the three arms: the analysis is PAIRED by seed).
+sampler_seed: 20261253
+n_trials: 6
+steps: 3000
+layers: 4
+tune_seeds: [1000, 1001]
+batch_size: 64
+context: 128
+warmup_frac: 0.05
+final_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+space:
+  ln_adamw:         {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999]}
+  ln_muon:          {lr: [2.0e-3, 2.0e-1], wd: [1.0e-3, 3.0e-1], aux_lr: [3.0e-4, 1.0e-2]}
+  scaled_res_adamw: {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999], scale: [0.1, 1.0]}
+arms:
+  ln_adamw:         "pre-LayerNorm GPT, AdamW (baseline)"
+  ln_muon:          "pre-LayerNorm GPT, Muon on the 16 hidden weight matrices of the 4 blocks (5 Newton-Schulz steps, Nesterov momentum 0.95), AdamW on embeddings, LayerNorm and lm_head"
+  scaled_res_adamw: "no normalization, residual branches multiplied by a fixed tuned constant, AdamW"
